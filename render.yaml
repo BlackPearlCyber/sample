@@ -1,0 +1,48 @@
+databases:
+  - name: milk-distribution-db
+    plan: free
+    region: singapore
+    databaseName: milk_distribution
+    user: postgres
+
+services:
+  - type: web
+    name: milk-distribution-backend
+    runtime: docker
+    repo: https://github.com/YOUR_USER/YOUR_REPO.git
+    branch: main
+    region: singapore
+    plan: free
+    dockerfilePath: ./backend/Dockerfile.render
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: milk-distribution-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SUPER_ADMIN_EMAIL
+        value: admin@milkdistribution.com
+      - key: SUPER_ADMIN_PASSWORD
+        generateValue: true
+
+  - type: static
+    name: milk-distribution-frontend
+    runtime: static
+    repo: https://github.com/YOUR_USER/YOUR_REPO.git
+    branch: main
+    region: singapore
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    pullRequestPreviewsEnabled: false
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: Cache-Control
+        value: no-cache, must-revalidate
